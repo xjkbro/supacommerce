@@ -1,16 +1,10 @@
-import { supabaseCDN } from "@/lib/supabase-cdn";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listDownloads } from "@/lib/data/downloads";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default async function Downloads() {
-    const supabase = await createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    const { data: downloads } = await supabase.from("downloads").select("*");
+    const downloads = await listDownloads();
     return (
         <div className="overflow-x-auto min-h-[50vh]">
             <table className="table table-compact w-full">

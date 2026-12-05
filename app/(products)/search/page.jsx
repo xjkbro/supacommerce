@@ -1,10 +1,8 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useSupabase } from "@/components/providers/supabase-provider";
 
 export default function Search() {
-    const { supabase } = useSupabase();
     const searchParams = useSearchParams();
     const search = searchParams.get("search");
     console.log(search);
@@ -13,12 +11,13 @@ export default function Search() {
 
     useEffect(() => {
         async function getQuery() {
-            let { data: q, error: currentError } = await supabase
-                .from("products")
-                .select("id, title, slug, short_description, price")
-                .textSearch("title", `${search}`)
-                .eq("visible", true);
-            console.log(q);
+            if (!search) {
+                setQueriedSearch([]);
+                return;
+            }
+            const q = await fetch(`/api/products?search=${encodeURIComponent(search)}`)
+                .then((res) => (res.ok ? res.json() : []))
+                .catch(() => []);
             setQueriedSearch(q);
         }
         getQuery();

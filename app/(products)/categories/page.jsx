@@ -1,20 +1,11 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listTopLevelCategories } from "@/lib/data/categories";
 import Image from "next/image";
 import Link from "next/link";
 import CategoryHeader from "./CategoryHeader";
 export const revalidate = 0;
 
 export default async function Category() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: categories, error } = await supabase
-        .from("categories")
-        .select("id, title, slug, short_description, parent")
-        .is("parent", null);
+    const categories = await listTopLevelCategories();
 
     return (
         <main>

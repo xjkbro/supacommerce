@@ -1,29 +1,14 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { storageUrl } from "@/lib/storage-url";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 
-export default function CategoryHeader({ category = null }) {
-    const { supabase } = useSupabase();
-    const [parent, setParent] = useState(null);
+export default function CategoryHeader({ category = null, parentSlug = null }) {
+    const parent = parentSlug;
     const [hideImage, setHideImage] = useState(false);
     const router = useRouter();
-    useEffect(() => {
-        async function getParent() {
-            const { data } = await supabase
-                .from("categories")
-                .select("id,slug")
-                .eq("id", category.parent)
-                .single();
-            setParent(data?.slug);
-        }
-        if (category?.parent != null) {
-            getParent();
-        }
-    });
     return (
         <div className="text-white bg-gradient-to-r from-secondary to-primary py-12">
             <div className="grid grid-cols-1 md:grid-cols-3 w-3/4 mx-auto items-center min-h-[20rem] md:max-h-[20rem] gap-4">
@@ -54,10 +39,7 @@ export default function CategoryHeader({ category = null }) {
                             height={300}
                             alt="cat"
                             priority
-                            src={supabaseCDN(
-                                "categories",
-                                category?.slug + ".png"
-                            )}
+                            src={storageUrl("categories", category?.slug + ".png")}
                             onError={() => {
                                 setHideImage(true);
                             }}
@@ -108,7 +90,7 @@ export default function CategoryHeader({ category = null }) {
                         height={300}
                         alt="cat"
                         priority
-                        src={supabaseCDN("categories", category?.slug + ".png")}
+                        src={storageUrl("categories", category?.slug + ".png")}
                         onError={() => {
                             setHideImage(true);
                         }}

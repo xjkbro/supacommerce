@@ -1,0 +1,156 @@
+// supacommerce data model (MySQL 8).
+// Field names are snake_case on purpose: they match the columns and what the UI reads.
+//
+// Change the schema here, then:   npm run db:migrate:dev -- --name <what-changed>
+// Apply migrations elsewhere:     npm run db:migrate
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  user
+  admin
+}
+
+model User {
+  id            String    @id @default(uuid()) @db.Char(36)
+  email         String    @unique @db.VarChar(255)
+  password_hash String    @db.VarChar(255)
+  first_name    String?   @db.VarChar(255)
+  last_name     String?   @db.VarChar(255)
+  company       String?   @db.VarChar(255)
+  avatar        String?   @db.VarChar(1024)
+  role          Role      @default(user)
+  created_at    DateTime  @default(now()) @db.Timestamp(0)
+  sessions      Session[]
+
+  @@map("users")
+}
+
+/// Session tokens are stored hashed (sha256); the raw token lives only in the cookie.
+model Session {
+  token_hash String   @id @db.Char(64)
+  user_id    String   @db.Char(36)
+  expires_at DateTime @db.DateTime(0)
+  created_at DateTime @default(now()) @db.Timestamp(0)
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@map("sessions")
+}
+
+model Category {
+  id                String              @id @default(uuid()) @db.Char(36)
+  title             String              @db.VarChar(255)
+  slug              String              @unique @db.VarChar(255)
+  short_description String?             @db.Text
+  description       String?             @db.MediumText
+  parent            String?             @db.Char(36)
+  created_at        DateTime            @default(now()) @db.Timestamp(0)
+  parent_category   Category?           @relation("CategoryTree", fields: [parent], references: [id], onDelete: SetNull)
+  children          Category[]          @relation("CategoryTree")
+  products          ProductToCategory[]
+
+  @@index([parent])
+  @@map("categories")
+}
+
+model Product {
+  id                  String              @id @default(uuid()) @db.Char(36)
+  title               String              @db.VarChar(255)
+  slug                String              @unique @db.VarChar(255)
+  image               String?             @db.VarChar(1024)
+  price               Decimal             @default(0) @db.Decimal(12, 2)
+  quantity            Int                 @default(0)
+  short_description   String?             @db.Text
+  description         String?             @db.MediumText
+  specifications      String?             @db.MediumText
+  json_specifications Json?
+  available           Boolean             @default(true)
+  visible             Boolean             @default(true)
+  created_at          DateTime            @default(now()) @db.Timestamp(0)
+  categories          ProductToCategory[]
+  downloads           ProductDownload[]
+
+  @@fulltext([title])
+  @@map("products")
+}
+
+model ProductToCategory {
+  id          String   @id @default(uuid()) @db.Char(36)
+  product_id  String   @db.Char(36)
+  category_id String   @db.Char(36)
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  category    Category @relation(fields: [category_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([category_id])
+  @@map("product_to_category")
+}
+
+model Download {
+  id          String            @id @default(uuid()) @db.Char(36)
+  name        String            @db.VarChar(255)
+  slug        String?           @db.VarChar(255)
+  type        String?           @db.VarChar(64)
+  description String?           @db.Text
+  file        String?           @db.VarChar(1024)
+  created_at  DateTime          @default(now()) @db.Timestamp(0)
+  products    ProductDownload[]
+
+  @@map("downloads")
+}
+
+model ProductDownload {
+  id          String   @id @default(uuid()) @db.Char(36)
+  product_id  String   @db.Char(36)
+  download_id String   @db.Char(36)
+  product     Product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  download    Download @relation(fields: [download_id], references: [id], onDelete: Cascade)
+
+  @@index([product_id])
+  @@index([download_id])
+  @@map("product_downloads")
+}
+
+model PostCategory {
+  id          String   @id @default(uuid()) @db.Char(36)
+  title       String   @db.VarChar(255)
+  slug        String   @unique @db.VarChar(255)
+  description String?  @db.Text
+  created_at  DateTime @default(now()) @db.Timestamp(0)
+  posts       Post[]
+
+  @@map("post_category")
+}
+
+model Post {
+  id                String        @id @default(uuid()) @db.Char(36)
+  title             String        @db.VarChar(255)
+  slug              String        @unique @db.VarChar(255)
+  short_description String?       @db.Text
+  content           String?       @db.MediumText
+  category          String?       @db.Char(36)
+  created_at        DateTime      @default(now()) @db.Timestamp(0)
+  post_category     PostCategory? @relation(fields: [category], references: [id], onDelete: SetNull)
+
+  @@index([category])
+  @@map("posts")
+}
+
+model Webinar {
+  id                String    @id @default(uuid()) @db.Char(36)
+  title             String    @db.VarChar(255)
+  description       String?   @db.Text
+  date              DateTime? @db.DateTime(0)
+  registration_link String?   @db.VarChar(1024)
+  created_at        DateTime  @default(now()) @db.Timestamp(0)
+
+  @@map("webinars")
+}

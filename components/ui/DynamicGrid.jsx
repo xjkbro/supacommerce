@@ -1,4 +1,4 @@
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { storageUrl } from "@/lib/storage-url";
 import { arbritraryArray } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +28,7 @@ export default function DynamicGrid({ items }) {
                                 height={200}
                                 priority
                                 alt={item.title}
-                                src={supabaseCDN(
+                                src={storageUrl(
                                     "categories",
                                     item.slug + ".png"
                                 )}

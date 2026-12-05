@@ -1,15 +1,10 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listCategories } from "@/lib/data/categories";
 import ProductForm from "../ProductForm";
 
 export const revalidate = 0;
 
 export default async function Product() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    const { data: categories } = await supabase.from("categories").select("*");
+    const categories = await listCategories();
 
     return (
         <>

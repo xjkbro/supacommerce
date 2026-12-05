@@ -4,13 +4,13 @@ import { useFormik } from "formik";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { register } from "@/app/actions/auth";
 import SquareLogo from "@/components/ui/SquareLogo";
 
 export default function Login() {
     const router = useRouter();
-    const { supabase } = useSupabase();
     const [show, setShow] = useState({ password: false, cpassword: false });
+    const [error, setError] = useState(null);
     const formik = useFormik({
         initialValues: {
             first_name: "",
@@ -23,21 +23,24 @@ export default function Login() {
         onSubmit,
     });
     async function onSubmit(values) {
-        const { user, error } = await supabase.auth.signUp(
-            {
-                email: values.email,
-                password: values.password,
-                options: {
-                    data: {
-                        first_name: values.first_name,
-                        last_name: values.last_name,
-                    },
-                },
-            },
-            { redirectTo: `${process.env.NEXT_HOME_URL}/login` }
-        );
-        console.log({ user });
-        if (!error) router.push("/login");
+        setError(null);
+        if (values.password !== values.cpassword) {
+            setError("Passwords do not match.");
+            return;
+        }
+        const result = await register({
+            email: values.email,
+            password: values.password,
+            first_name: values.first_name,
+            last_name: values.last_name,
+        });
+        if (result.error) {
+            setError(result.error);
+            return;
+        }
+        // Registration signs the user in.
+        router.replace("/");
+        router.refresh();
     }
     return (
         <>
@@ -140,9 +143,15 @@ export default function Login() {
                                     />
                                 </div>
 
+                                {error && (
+                                    <p role="alert" className="mb-3 text-sm text-error">
+                                        {error}
+                                    </p>
+                                )}
                                 <div className="mb-3">
                                     <button
                                         type="submit"
+                                        disabled={formik.isSubmitting}
                                         className="mb-1.5 block w-full text-center text-white bg-primary hover:bg-primary-focus transition-colors px-2 py-1.5 rounded-md"
                                     >
                                         Sign in

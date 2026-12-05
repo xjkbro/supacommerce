@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
-import { useSupabase } from "./providers/supabase-provider";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 
@@ -14,24 +13,9 @@ export default function SearchBar() {
     const [showResults, setShowResults] = useState(false);
     const [liveSearch, setLiveSearch] = useState([]);
     const searchForm = useRef();
-    const { supabase } = useSupabase();
-    // const [products, setProducts] = useState([]);
 
     const { data: products, error } = useSWR("/api/products", fetcher);
 
-    useEffect(() => {
-        // async function getProducts() {
-        //     const { data } = await supabase
-        //         .from("products")
-        //         .select("title,slug,short_description, image")
-        //         .order("title", { ascending: false });
-        //     // console.log(data);
-        //     if (data) setProducts(data);
-        // }
-        // getProducts();
-        // console.log(products);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
     const filterSearch = (e) => {
         if (e.target.value.length > 0) {
             var wordList = products.filter((elem, index) =>

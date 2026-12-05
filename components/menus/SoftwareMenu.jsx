@@ -1,6 +1,5 @@
 "use client";
-import React, { Fragment, useEffect, useState } from "react";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 

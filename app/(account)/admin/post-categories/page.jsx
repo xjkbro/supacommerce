@@ -1,17 +1,9 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listPostCategories } from "@/lib/data/posts";
 import Link from "next/link";
 export const revalidate = 0;
 
 export default async function PostCategories() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: postCategory } = await supabase
-        .from("post_category")
-        .select("*");
+    const postCategory = await listPostCategories();
     return (
         <div className="prose w-full">
             {postCategory.map((item) => (

@@ -1,12 +1,12 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { savePostCategory } from "@/app/actions/posts";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function CategoryForm({ categories }) {
-    const { supabase } = useSupabase();
     const router = useRouter();
+    const [error, setError] = useState(null);
 
     const formik = useFormik({
         initialValues: {
@@ -17,13 +17,13 @@ export default function CategoryForm({ categories }) {
         onSubmit: handleSubmit,
     });
     async function handleSubmit(values) {
-        const { data, error } = await supabase.from("post_category").insert({
-            title: values.title,
-            slug: values.slug,
-            description: values.description,
-        });
-
-        router.refresh();
+        setError(null);
+        const { data: id, error } = await savePostCategory(null, values);
+        if (error) {
+            setError(error);
+            return;
+        }
+        router.push("/admin/post-categories/" + id);
     }
 
     return (
@@ -34,6 +34,11 @@ export default function CategoryForm({ categories }) {
                     onSubmit={formik.handleSubmit}
                     className="flex flex-col gap-4 p-2"
                 >
+                    {error && (
+                        <div role="alert" className="alert alert-error">
+                            {error}
+                        </div>
+                    )}
                     <div className="flex justify-end">
                         <button type="submit" className="btn btn-primary">
                             Save

@@ -1,73 +1,36 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { getProductBySlug, getProductCategories, getProductDownloads } from "@/lib/data/products";
+import { listFiles } from "@/lib/storage";
+import { storageUrl } from "@/lib/storage-url";
 import Link from "next/link";
 import ImageLayout from "./ImageLayout";
 import CartHandler from "./CartHandler";
 import JSONSpecificationTable from "@/components/ui/products/JSONSpecificationTable";
-// import DownloadsReferences from "./DownloadsReferences";
 import { notFound } from "next/navigation";
 import { fileTypeOptions } from "@/lib/admin-constants";
 
 export const revalidate = 0;
 
 export default async function SingleProduct({ params }) {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: product, error: currentError } = await supabase
-        .from("products")
-        .select("*")
-        .eq("slug", params.slug)
-        .single();
+    const product = await getProductBySlug(params.slug);
 
     if (!product) {
         notFound();
     }
 
-    let { data: bucket, error: bucketError } = await supabase.storage
-        .from("products")
-        .list(`${product.id}`, {
-            sortBy: { column: "name", order: "asc" },
-        });
-
-    let { data: productDownloads } = await supabase
-        .from("product_downloads")
-        .select(
-            `
-            id,
-            download_id (
-            id, name, slug, file, type
-            )
-        `
-        )
-        .eq("product_id", product.id);
-    console.log(productDownloads);
-    const prodImages = bucket.map((item) => {
-        return `https://anyzlthrxmlnduuesdhk.supabase.co/storage/v1/object/public/products/${product.id}/${item.name}`;
-    });
-
-    let { data: belongsTo, error: productsError } = await supabase
-        .from("product_to_category")
-        .select(
-            `
-            id,
-            category_id (
-            id, title
-            )
-        `
-        )
-        .eq("product_id", product.id);
-    console.log(product.json_specifications);
+    const [images, productDownloads, belongsTo] = await Promise.all([
+        listFiles("products", product.id),
+        getProductDownloads(product.id),
+        getProductCategories(product.id),
+    ]);
+    const prodImages = images.map((item) => storageUrl("products", `${product.id}/${item.name}`));
     return (
         <main className="bg-base-100 shadow-lg md:border border-base-200 w-11/12 md:w-3/4 my-12 rounded-xl mx-auto md:y-12">
             <div className="max-h-1/2 h-1/2 w-11/12 mx-auto mb-12">
                 {/* Breadcrumb */}
                 <div className="m-2">
                     <div className="text-sm breadcrumbs p-2">
-                        {belongsTo.map(({ category_id: c }) => (
-                            <ul key={c}>
+                        {belongsTo.map((c) => (
+                            <ul key={c.id}>
                                 <li>
                                     <Link href="/">Home</Link>
                                 </li>
@@ -75,7 +38,7 @@ export default async function SingleProduct({ params }) {
                                     <Link href="/products/">Products</Link>
                                 </li>
                                 <li>
-                                    <Link href={"/categories/" + c.id}>
+                                    <Link href={"/categories/" + c.slug}>
                                         {c.title}
                                     </Link>
                                 </li>
@@ -89,11 +52,11 @@ export default async function SingleProduct({ params }) {
                     <div className="w-full md:w-1/2">
                         <div className="mb-2">
                             <div>
-                                {belongsTo.map(({ category_id: c }) => (
+                                {belongsTo.map((c) => (
                                     <Link
                                         key={c.id}
                                         className="badge"
-                                        href={"/category/" + c.id}
+                                        href={"/categories/" + c.slug}
                                     >
                                         New Product
                                     </Link>
@@ -120,7 +83,7 @@ export default async function SingleProduct({ params }) {
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                     {productDownloads.map((item) => (
                                         <Link
-                                            href={`https://anyzlthrxmlnduuesdhk.supabase.co/storage/v1/object/public/downloads/${item.download_id.id}/${item.download_id.file}`}
+                                            href={storageUrl("downloads", `${item.id}/${item.file}`)}
                                             key={item.id}
                                             target="__blank"
                                             className="flex gap-2 items-center bg-[#f4f4f4] p-2 rounded-md"
@@ -143,9 +106,7 @@ export default async function SingleProduct({ params }) {
                                                 <span className="font-bold text-sm ">
                                                     {fileTypeOptions.map(
                                                         (type) =>
-                                                            type.value ==
-                                                            item.download_id
-                                                                .type
+                                                            type.value == item.type
                                                                 ? type.name
                                                                 : ""
                                                     )}

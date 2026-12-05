@@ -1,8 +1,6 @@
 import LineChart from "@/components/ui/admin/LineChart";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
 import Link from "next/link";
-import { notFound, useRouter } from "next/navigation";
+
 import React from "react";
 // export const revalidate = 0;
 

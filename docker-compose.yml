@@ -1,0 +1,43 @@
+# Dokploy deployment: the app only. MySQL and MinIO are separate services.
+#
+# Dokploy setup:
+#   - Environment tab: set the variables from .env.example. Dokploy writes them to .env next
+#     to this file; both services load it with env_file, and the build reads NEXT_PUBLIC_*.
+#   - Domains tab: add your domain for service "app", port 3000 (Dokploy adds the Traefik labels).
+#   - DATABASE_URL / S3_ENDPOINT must be reachable from inside the containers: use the MySQL and
+#     MinIO service names on dokploy-network (or their public hosts), not 127.0.0.1.
+services:
+    # One-shot: applies pending Prisma migrations, then exits. The app starts only if it succeeds.
+    migrate:
+        build:
+            context: .
+            target: migrator
+            args:
+                NEXT_PUBLIC_STORAGE_URL: ${NEXT_PUBLIC_STORAGE_URL}
+                NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        env_file: .env
+        restart: "no"
+        networks:
+            - dokploy-network
+
+    app:
+        build:
+            context: .
+            target: runner
+            args:
+                NEXT_PUBLIC_STORAGE_URL: ${NEXT_PUBLIC_STORAGE_URL}
+                NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:-}
+        env_file: .env
+        restart: unless-stopped
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+        expose:
+            - "3000"
+        networks:
+            - dokploy-network
+
+networks:
+    # Shared Dokploy network, so both containers can reach the MySQL/MinIO services by name.
+    dokploy-network:
+        external: true

@@ -1,24 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { getPostBySlug } from "@/lib/data/posts";
+import { storageUrl } from "@/lib/storage-url";
 import { notFound } from "next/navigation";
 
 export const revalidate = 3600;
 
 export default async function SingleArticle({ params }) {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    let { data: post } = await supabase
-        .from("posts")
-        .select("*")
-        .eq("slug", params.slug)
-        .single();
-    if (!post.id) notFound();
+    const post = await getPostBySlug(params.slug);
+    if (!post) notFound();
     return (
         <div className="md:grid grid-cols-3 mx-auto w-11/12 md:w-3/4 my-12">
             <div className=" col-span-1 justify-center">
@@ -45,7 +36,7 @@ export default async function SingleArticle({ params }) {
             </div>
             <div className=" col-span-2 prose w-full">
                 <Image
-                    src={supabaseCDN("posts", post.slug + ".png")}
+                    src={storageUrl("posts", post.slug + ".png")}
                     alt="feature"
                     width={800}
                     height={600}

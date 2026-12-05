@@ -1,18 +1,18 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { deletePost, savePost } from "@/app/actions/posts";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Editor from "@/components/Editor";
 import Link from "next/link";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { storageUrl } from "@/lib/storage-url";
 import Image from "next/image";
 import { slugify } from "@/lib/utils";
 
-export default function PostForm({ post, categories, category }) {
-    const { supabase } = useSupabase();
+export default function PostForm({ post, categories }) {
     const router = useRouter();
     const featureImage = useRef();
+    const [error, setError] = useState(null);
     const formik = useFormik({
         initialValues: {
             title: post?.title ? post.title : "",
@@ -21,70 +21,24 @@ export default function PostForm({ post, categories, category }) {
                 ? post.short_description
                 : "",
             content: post?.content ? post.content : "",
-            category: category?.category_id ? category.category_id : "",
+            category: post?.category?.id ?? "",
         },
         onSubmit: handleSubmit,
     });
     async function handleSubmit(values) {
-        // Uplaods Image if field has been filled
+        setError(null);
+        const formData = new FormData();
         if (featureImage.current.files.length > 0) {
-            const { data, error } = await supabase.storage
-                .from("posts")
-                .upload(
-                    `${formik.values.slug}.png`,
-                    featureImage.current.files[0],
-                    { upsert: true }
-                );
+            formData.append("file", featureImage.current.files[0]);
         }
-
-        //Add or Upserts post in post table
-        if (post) {
-            const { data } = await supabase
-                .from("posts")
-                .upsert({
-                    id: post.id,
-                    title: values.title,
-                    slug: values.slug,
-                    short_description: values.short_description,
-                    content: values.content,
-                    category: values.category,
-                })
-                .select("*")
-                .single();
-            // Upserts item to post_to_category table
-            // const { data: postCategory } = await supabase
-            //     .from("post_to_category")
-            //     .upsert({
-            //         id: category.id,
-            //         post_id: data.id,
-            //         category_id: values.category,
-            //     });
-            // router.push("/admin/posts/" + data.id);
-            router.refresh();
-        } else {
-            const { data } = await supabase
-                .from("posts")
-                .insert({
-                    title: values.title,
-                    slug: values.slug,
-                    short_description: values.short_description,
-                    content: values.content,
-                    category: values.category,
-                })
-                .select("*")
-                .single();
-            // Upserts item to post_to_category table
-            // const { data: postCategory } = await supabase
-            //     .from("post_to_category")
-            //     .insert({
-            //         // id: category.id,
-            //         post_id: data.id,
-            //         category_id: values.category,
-            //     });
-            router.push("/admin/posts/" + data.id);
+        const { data: id, error } = await savePost(post?.id ?? null, values, formData);
+        if (error) {
+            setError(error);
+            return;
         }
-
-        // router.refresh();
+        featureImage.current.value = null;
+        if (post) router.refresh();
+        else router.push("/admin/posts/" + id);
     }
     return (
         <div className="grid grid-cols-1 gap-4 md:h-[90vh]">
@@ -94,6 +48,11 @@ export default function PostForm({ post, categories, category }) {
                     onSubmit={formik.handleSubmit}
                     className="flex flex-col gap-4 p-2"
                 >
+                    {error && (
+                        <div role="alert" className="alert alert-error">
+                            {error}
+                        </div>
+                    )}
                     <div className="flex justify-end gap-4">
                         <button type="submit" className="btn btn-primary">
                             Save
@@ -110,11 +69,10 @@ export default function PostForm({ post, categories, category }) {
                                     className="btn btn-error cursor-pointer"
                                     onClick={async (e) => {
                                         e.preventDefault();
-                                        const { data } = await supabase
-                                            .from("posts")
-                                            .delete()
-                                            .match({ id: post.id });
-                                        router.push("/admin/posts");
+                                        if (!window.confirm("Delete this post?")) return;
+                                        const { error } = await deletePost(post.id);
+                                        if (error) setError(error);
+                                        else router.push("/admin/posts");
                                     }}
                                 >
                                     Delete
@@ -215,7 +173,7 @@ export default function PostForm({ post, categories, category }) {
                         {post ? (
                             <div className="mx-auto">
                                 <Image
-                                    src={supabaseCDN(
+                                    src={storageUrl(
                                         "posts",
                                         formik.values.slug + ".png"
                                     )}

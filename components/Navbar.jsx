@@ -1,11 +1,11 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
 import Image from "next/image";
 import Link from "next/link";
 import Button from "./ui/Button";
 import LongLogo from "./ui/LongLogo";
 import { useRouter, usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { logout } from "@/app/actions/auth";
 import { clsx } from "clsx";
 import { useShoppingCart } from "use-shopping-cart";
 import { filterCartItems } from "@/lib/stripe-helpers";
@@ -16,11 +16,9 @@ import SoftwareMenu from "./menus/SoftwareMenu";
 import SolutionsMenu from "./menus/SolutionsMenu";
 import ResourcesMenu from "./menus/ResourcesMenu";
 
-export default function NavBar({ user }) {
-    const { supabase } = useSupabase();
+export default function NavBar({ user, categories = [] }) {
     const path = usePathname();
     const router = useRouter();
-    const [userRole, setUserRole] = useState("user");
     const [overlay, setOverlay] = useState(false);
     const {
         redirectToCheckout,
@@ -29,19 +27,6 @@ export default function NavBar({ user }) {
         totalPrice,
         cartDetails,
     } = useShoppingCart();
-
-    useEffect(() => {
-        async function getRole() {
-            const { data } = await supabase
-                .from("users")
-                .select("id,role")
-                .eq("user_id", user?.id)
-                .single();
-            setUserRole(data?.role);
-        }
-        if (user) getRole();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [user]);
 
     async function handleCartCheckout(event) {
         event.preventDefault();
@@ -59,7 +44,7 @@ export default function NavBar({ user }) {
     }
 
     const handleSignOut = async () => {
-        const { error } = await supabase.auth.signOut();
+        await logout();
         router.refresh();
     };
     if (path == "/login" || path == "/register") return <></>;
@@ -78,7 +63,7 @@ export default function NavBar({ user }) {
                                 id="category-menu"
                                 className="menu bg-base-100 w-fit z-10"
                             >
-                                <CategoryMenu />
+                                <CategoryMenu categories={categories} />
                                 <li>
                                     <Link prefetch={false} href="/products">
                                         New Products
@@ -198,7 +183,7 @@ export default function NavBar({ user }) {
                                 <Image
                                     src={
                                         user
-                                            ? user?.user_metadata?.avatar ??
+                                            ? user?.avatar ??
                                               "https://st3.depositphotos.com/9998432/13335/v/450/depositphotos_133352156-stock-illustration-default-placeholder-profile-icon.jpg"
                                             : "https://st3.depositphotos.com/9998432/13335/v/450/depositphotos_133352156-stock-illustration-default-placeholder-profile-icon.jpg"
                                     }
@@ -227,13 +212,13 @@ export default function NavBar({ user }) {
                             >
                                 <li>
                                     <a className="disabled hover:bg-transparent font-semibold">
-                                        Hello {user?.user_metadata?.first_name}!
+                                        Hello {user?.first_name}!
                                     </a>
                                 </li>
                                 <li>
                                     <Link href="/account">Account</Link>
                                 </li>
-                                {userRole == "admin" ? (
+                                {user?.role == "admin" ? (
                                     <li>
                                         <Link prefetch={false} href="/admin">
                                             Dashboard

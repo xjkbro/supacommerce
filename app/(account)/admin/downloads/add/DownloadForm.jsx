@@ -1,12 +1,12 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { createDownload } from "@/app/actions/downloads";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function DownloadForm() {
-    const { supabase } = useSupabase();
     const router = useRouter();
+    const [error, setError] = useState(null);
     // const downloadInput = useRef();
     // const [listDownloads, setListDownloads] = useState(bucket);
 
@@ -19,40 +19,14 @@ export default function DownloadForm() {
         },
         onSubmit: handleSubmit,
     });
-    // async function handleUpload() {
-    //     if (downloadInput.current.files.length > 0) {
-    //         const { data, error } = await supabase.storage
-    //             .from("downloads")
-    //             .upload(
-    //                 `${download.id}/${"test"}.png`,
-    //                 downloadInput.current.files[0]
-    //             );
-    //     }
-    //     const { data, error } = await supabase.storage
-    //         .from("products")
-    //         .list(`${product.id}`, {
-    //             sortBy: { column: "name", order: "asc" },
-    //         });
-    //     downloadInput.current.files = null;
-    //     downloadInput.current.value = null;
-    //     setImgArr(data);
-    // }
     async function handleSubmit(values) {
-        // console.log(values);
-
-        const { data, error } = await supabase
-            .from("downloads")
-            .insert({
-                name: values.name,
-                slug: values.slug,
-                description: values.description,
-            })
-            .select()
-            .single();
-
-        console.log(data);
-        router.push(`/admin/downloads/${data.id}`);
-        // router.refresh();
+        setError(null);
+        const { data: id, error } = await createDownload(values);
+        if (error) {
+            setError(error);
+            return;
+        }
+        router.push(`/admin/downloads/${id}`);
     }
 
     return (
@@ -60,6 +34,11 @@ export default function DownloadForm() {
             onSubmit={formik.handleSubmit}
             className="flex flex-col gap-4 p-2"
         >
+            {error && (
+                <div role="alert" className="alert alert-error">
+                    {error}
+                </div>
+            )}
             <div className="grid grid-cols-2 gap-4 md:h-[90vh]">
                 <div className="w-full p-2 overflow-y-scroll col-span-1 row-span-2">
                     <div className="flex justify-end">

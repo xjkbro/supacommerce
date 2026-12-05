@@ -35,3 +35,7 @@ markdown
 # /public/tinymce/
 .schema
 *.old.jsx
+
+# generated Prisma client (npm install / npm run db:generate)
+/lib/generated/
+

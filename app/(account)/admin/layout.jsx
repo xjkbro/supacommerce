@@ -1,7 +1,6 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { assertAdminPage } from "@/lib/auth";
 import Link from "next/link";
-import { notFound, useRouter, usePathname } from "next/navigation";
+
 import React from "react";
 import AdminMenu from "./AdminMenu";
 import { adminRoutes } from "@/lib/admin-constants";
@@ -13,22 +12,9 @@ export const revalidate = 0;
 
 export default async function AdminLayout({ children }) {
     // const path = usePathname();
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
     // const router = useRouter()
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    const { data } = await supabase
-        .from("users")
-        .select("id,role")
-        .eq("user_id", user?.id)
-        .single();
-
-    if (data?.role != "admin") notFound();
+    await assertAdminPage();
 
     // console.log(user)
     return (

@@ -4,15 +4,14 @@ import { useFormik } from "formik";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { login } from "@/app/actions/auth";
 import LongLogo from "@/components/ui/LongLogo";
 import SquareLogo from "@/components/ui/SquareLogo";
 
 export default function Login() {
     const router = useRouter();
-    const { supabase } = useSupabase();
     const [show, setShow] = useState(false);
-    const [userState, setUserState] = useState(null);
+    const [error, setError] = useState(null);
     const formik = useFormik({
         initialValues: {
             email: "",
@@ -22,18 +21,17 @@ export default function Login() {
     });
 
     async function onSubmit(values) {
-        const {
-            data: { user },
-            error,
-        } = await supabase.auth.signInWithPassword({
+        setError(null);
+        const result = await login({
             email: values.email,
             password: values.password,
         });
-        if (user) {
-            setUserState(user);
-            router.refresh();
-            router.replace("/");
+        if (result.error) {
+            setError(result.error);
+            return;
         }
+        router.replace("/");
+        router.refresh();
     }
     return (
         <>
@@ -108,8 +106,16 @@ export default function Login() {
                                     </Link>
                                 </div>
 
+                                {error && (
+                                    <p role="alert" className="mb-3 text-sm text-error">
+                                        {error}
+                                    </p>
+                                )}
                                 <div className="mb-3">
-                                    <button className="mb-1.5 block w-full text-center text-white bg-primary hover:bg-primary-focus transition-colors px-2 py-1.5 rounded-md">
+                                    <button
+                                        type="submit"
+                                        disabled={formik.isSubmitting}
+                                        className="mb-1.5 block w-full text-center text-white bg-primary hover:bg-primary-focus transition-colors px-2 py-1.5 rounded-md">
                                         Sign in
                                     </button>
                                 </div>

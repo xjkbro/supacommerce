@@ -1,15 +1,9 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listWebinars } from "@/lib/data/webinars";
 import Link from "next/link";
 export const revalidate = 0;
 
 export default async function Webinars() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: webinars } = await supabase.from("webinars").select("*");
+    const webinars = await listWebinars();
     return (
         <div>
             {webinars.map((item) => (

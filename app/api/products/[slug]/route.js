@@ -1,15 +1,13 @@
-import { createRouteHandlerSupabaseClient } from "@supabase/auth-helpers-nextjs";
 import { NextResponse } from "next/server";
-import { headers, cookies } from "next/headers";
+import { getProductBySlug } from "@/lib/data/products";
 
-// do not cache this page
-export const revalidate = 0;
+export const dynamic = "force-dynamic";
 
-export async function GET() {
-    const supabase = createRouteHandlerSupabaseClient({
-        headers,
-        cookies,
-    });
-    const { data } = await supabase.from("posts").select("*");
-    return NextResponse.json(data);
+/** GET /api/products/:slug: a single visible product. */
+export async function GET(_request, { params }) {
+    const product = await getProductBySlug(params.slug);
+    if (!product || !product.visible) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+    return NextResponse.json(product);
 }

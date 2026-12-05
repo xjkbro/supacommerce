@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
-import { useSupabase } from "@/components/providers/supabase-provider";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useShoppingCart } from "use-shopping-cart";
@@ -11,16 +10,14 @@ export default function QuickAdd() {
     const [showResults, setShowResults] = useState(false);
     const [liveSearch, setLiveSearch] = useState([]);
     const searchForm = useRef();
-    const { supabase } = useSupabase();
     const [products, setProducts] = useState([]);
     const { addItem } = useShoppingCart();
 
     useEffect(() => {
         async function getProducts() {
-            const { data } = await supabase
-                .from("products")
-                .select("title,slug,short_description,price, image")
-                .order("title", { ascending: false });
+            const data = await fetch("/api/products")
+                .then((res) => (res.ok ? res.json() : null))
+                .catch(() => null);
 
             // console.log(data);
             if (data) setProducts(data);

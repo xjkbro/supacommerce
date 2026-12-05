@@ -1,23 +1,10 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
 import React from "react";
-import { headers, cookies } from "next/headers";
+import { listDownloads } from "@/lib/data/downloads";
 import Link from "next/link";
 export const revalidate = 0;
 
 export default async function Downloads() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    // const { data: bucket } = await supabase.storage
-    //     .from("downloads")
-    //     .list("/", {
-    //         limit: 100,
-    //         offset: 0,
-    //         sortBy: { column: "name", order: "asc" },
-    //     });
-    const { data: downloads } = await supabase.from("downloads").select("*");
+    const downloads = await listDownloads();
 
     return (
         <div>

@@ -1,11 +1,17 @@
 /** @type {import('next').NextConfig} */
-// const removeImports = require("next-remove-imports")();
 const withBundleAnalyzer = require("@next/bundle-analyzer")({
     enabled: process.env.ANALYZE === "true",
 });
 const nextConfig = {
+    // Self-contained server bundle (.next/standalone) for the Docker image.
+    output: "standalone",
     experimental: {
-        appDir: true,
+        // The database driver must run as a regular Node module, not be bundled.
+        serverComponentsExternalPackages: ["@prisma/adapter-mariadb", "mariadb"],
+        serverActions: {
+            // Product images and download files are uploaded through Server Actions.
+            bodySizeLimit: "50mb",
+        },
     },
     images: {
         remotePatterns: [
@@ -33,5 +39,4 @@ const nextConfig = {
     },
 };
 
-// module.exports = removeImports(nextConfig);
 module.exports = withBundleAnalyzer(nextConfig);

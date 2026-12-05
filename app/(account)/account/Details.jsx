@@ -4,8 +4,7 @@ import { useFormik } from "formik";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSupabase } from "@/components/providers/supabase-provider";
-import { v4 as uuidv4 } from "uuid";
+import { updateProfile, uploadAvatar } from "@/app/actions/auth";
 // import { ToastContainer, toast, TypeOptions } from "react-toastify";
 // import { startWindToast } from "@mariojgt/wind-notify/packages/index.js";
 import { clsx } from "clsx";
@@ -13,12 +12,11 @@ import { clsx } from "clsx";
 // import NavBar from "@/components/Navbar";
 
 export default function Details({ user }) {
-    const { supabase } = useSupabase();
     const avatarInput = useRef();
     const router = useRouter();
     // const [user, setUser] = useState(getUser());
     const [avatar, setAvatar] = useState(
-        user?.user_metadata?.avatar ??
+        user?.avatar ??
             "https://st3.depositphotos.com/9998432/13335/v/450/depositphotos_133352156-stock-illustration-default-placeholder-profile-icon.jpg"
         // "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=300&q=80"
     );
@@ -27,24 +25,23 @@ export default function Details({ user }) {
 
     const formik = useFormik({
         initialValues: {
-            first_name: user?.user_metadata?.first_name,
-            last_name: user?.user_metadata?.last_name,
-            company: user?.user_metadata?.company,
+            first_name: user?.first_name ?? "",
+            last_name: user?.last_name ?? "",
+            company: user?.company ?? "",
         },
 
         onSubmit,
     });
 
     async function onSubmit(values) {
-        const { data, error } = await supabase.auth.updateUser({
-            data: {
-                first_name: values.first_name,
-                last_name: values.last_name,
-                company: values.company,
-                avatar: avatar,
-            },
+        const { data } = await updateProfile({
+            first_name: values.first_name,
+            last_name: values.last_name,
+            company: values.company,
+            avatar: avatar,
         });
         if (data) {
+            router.refresh();
             setToast({
                 active: true,
                 msg: "User Details was successfully changed.",
@@ -76,15 +73,17 @@ export default function Details({ user }) {
     const onAvatarInputChange = async (e) => {
         // console.log(e.target.files[0]);
 
-        const { data: placeholder, error } = await supabase.storage
-            .from("avatars")
-            .upload(user?.id + "/" + uuidv4() + ".png", e.target.files[0]);
-
-        // console.log(placeholder);
-        setAvatar(
-            "https://anyzlthrxmlnduuesdhk.supabase.co/storage/v1/object/public/avatars/" +
-                placeholder.path
-        );
+        if (!e.target.files?.[0]) return;
+        const formData = new FormData();
+        formData.append("file", e.target.files[0]);
+        const { data: url, error } = await uploadAvatar(formData);
+        if (url) {
+            // Saved to the profile when the form is submitted.
+            setAvatar(url);
+        } else {
+            setToast({ active: true, msg: error ?? "Upload failed.", type: "error" });
+            setTimeout(() => setToast({ active: false, msg: "", type: "error" }), 2000);
+        }
     };
     const handleAvatar = (e) => {
         // console.log(e);

@@ -1,19 +1,10 @@
 import React from "react";
-import { headers, cookies } from "next/headers";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
+import { searchProducts } from "@/lib/data/products";
 import Link from "next/link";
 import ProductCarousel from "./ProductCarousel";
 
 export default async function FeaturedSeries({ series }) {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: seriesQuery, error: currentError } = await supabase
-        .from("products")
-        .select("id, title, image, slug, short_description, price")
-        .textSearch("title", `${series}`);
+    const seriesQuery = await searchProducts(series, { limit: 20 });
 
     return (
         <div className="w-11/12 md:w-3/4 my-12 mx-auto relative">

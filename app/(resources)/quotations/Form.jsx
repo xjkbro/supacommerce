@@ -4,7 +4,6 @@ import { useFormik } from "formik";
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useSupabase } from "@/components/providers/supabase-provider";
 import LongLogo from "@/components/ui/LongLogo";
 import SquareLogo from "@/components/ui/SquareLogo";
 

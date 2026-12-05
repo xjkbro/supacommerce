@@ -1,18 +1,18 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { deleteCategory, saveCategory } from "@/app/actions/categories";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Editor from "@/components/Editor";
 import { slugify } from "@/lib/utils";
 import Image from "next/image";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { storageUrl } from "@/lib/storage-url";
 import Link from "next/link";
 
 export default function CategoryForm({ categories, category }) {
-    const { supabase } = useSupabase();
     const router = useRouter();
     const featureImage = useRef();
+    const [error, setError] = useState(null);
 
     const formik = useFormik({
         initialValues: {
@@ -26,66 +26,20 @@ export default function CategoryForm({ categories, category }) {
         },
         onSubmit: handleSubmit,
     });
-    // async function handleSubmit(values) {
-    //     const { data, error } = await supabase
-    //         .from("categories")
-    //         .insert({
-    //             title: values.title,
-    //             slug: values.slug,
-    //             short_description: values.short_description,
-    //             description: values.description,
-    //             parent: values.parent == "" ? null : values.parent,
-    //         })
-    //         .select()
-    //         .single();
-    //     // router.push("/admin/categories/add");
-    //     router.refresh();
-    // }
-
     async function handleSubmit(values) {
-        // Uplaods Image if field has been filled
+        setError(null);
+        const formData = new FormData();
         if (featureImage.current.files.length > 0) {
-            const { data, error } = await supabase.storage
-                .from("categories")
-                .upload(
-                    `${formik.values.slug}.png`,
-                    featureImage.current.files[0],
-                    { upsert: true }
-                );
+            formData.append("file", featureImage.current.files[0]);
         }
-
-        //Add or Upserts post in post table
-        if (category) {
-            const { data } = await supabase
-                .from("categories")
-                .upsert({
-                    id: category.id,
-                    title: values.title,
-                    slug: values.slug,
-                    short_description: values.short_description,
-                    description: values.description,
-                    parent: values.parent == "" ? null : values.parent,
-                })
-                .select("*")
-                .single();
-            // router.push("/admin/posts/" + data.id);
-            router.refresh();
-        } else {
-            const { data } = await supabase
-                .from("categories")
-                .insert({
-                    title: values.title,
-                    slug: values.slug,
-                    short_description: values.short_description,
-                    description: values.description,
-                    parent: values.parent == "" ? null : values.parent,
-                })
-                .select("*")
-                .single();
-            router.push("/admin/categories/" + data.id);
+        const { data: id, error } = await saveCategory(category?.id ?? null, values, formData);
+        if (error) {
+            setError(error);
+            return;
         }
-
-        // router.refresh();
+        featureImage.current.value = null;
+        if (category) router.refresh();
+        else router.push("/admin/categories/" + id);
     }
 
     return (
@@ -101,6 +55,11 @@ export default function CategoryForm({ categories, category }) {
                             Save
                         </button>
                     </div> */}
+                    {error && (
+                        <div role="alert" className="alert alert-error">
+                            {error}
+                        </div>
+                    )}
                     <div className="flex justify-end gap-4">
                         <button type="submit" className="btn btn-primary">
                             Save
@@ -117,11 +76,10 @@ export default function CategoryForm({ categories, category }) {
                                     className="btn btn-error cursor-pointer"
                                     onClick={async (e) => {
                                         e.preventDefault();
-                                        const { data } = await supabase
-                                            .from("categories")
-                                            .delete()
-                                            .match({ id: category.id });
-                                        router.push("/admin/categories");
+                                        if (!window.confirm("Delete this category?")) return;
+                                        const { error } = await deleteCategory(category.id);
+                                        if (error) setError(error);
+                                        else router.push("/admin/categories");
                                     }}
                                 >
                                     Delete
@@ -221,7 +179,7 @@ export default function CategoryForm({ categories, category }) {
                         {category && formik.values.slug != "" ? (
                             <div className="mx-auto">
                                 <Image
-                                    src={supabaseCDN(
+                                    src={storageUrl(
                                         "categories",
                                         formik.values.slug + ".png"
                                     )}

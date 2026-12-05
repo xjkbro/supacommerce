@@ -57,7 +57,7 @@ export default function CategoryTabs({ category, subcategories, products }) {
                                     </thead>
                                     <tbody>
                                         {products.map(
-                                            ({ product_id: prod }) => (
+                                            (prod) => (
                                                 <tr key={prod.id}>
                                                     <th>
                                                         <label>
@@ -103,7 +103,7 @@ export default function CategoryTabs({ category, subcategories, products }) {
                                                         </Link>
                                                     </td>
                                                     <td className="!w-96 whitespace-normal">
-                                                        {prod.short_description.substr(
+                                                        {prod.short_description?.substr(
                                                             0,
                                                             100
                                                         )}

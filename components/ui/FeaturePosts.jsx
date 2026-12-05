@@ -1,18 +1,12 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listPosts } from "@/lib/data/posts";
+import { storageUrl } from "@/lib/storage-url";
 
 import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
 export default async function FeaturePosts() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    let { data: posts } = await supabase
-        .from("posts")
-        .select("id,title,slug,short_description");
+    const posts = await listPosts();
     return (
         <div className="w-11/12 md:w-3/4 my-12 mx-auto">
             <div className="flex justify-between items-center">
@@ -32,7 +26,7 @@ export default async function FeaturePosts() {
                     >
                         <figure>
                             <Image
-                                src={`https://anyzlthrxmlnduuesdhk.supabase.co/storage/v1/object/public/posts/${item.slug}.png`}
+                                src={storageUrl("posts", `${item.slug}.png`)}
                                 alt={item.title}
                                 width={300}
                                 height={200}

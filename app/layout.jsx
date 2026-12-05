@@ -1,8 +1,7 @@
 import "./globals.css";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { getCurrentUser } from "@/lib/auth";
+import { listCategories } from "@/lib/data/categories";
 import StripeProvider from "@/components/providers/stripe-provider";
-import SupabaseProvider from "@/components/providers/supabase-provider";
 import Footer from "@/components/Footer";
 import NavBar from "@/components/Navbar";
 import MobileNav from "@/components/MobileNav";
@@ -17,6 +16,9 @@ import MobileNav from "@/components/MobileNav";
 //     loading: () => <p>Loading...</p>,
 // });
 
+// Every page shows the signed-in user and reads MySQL, so nothing is prerendered at build time.
+export const dynamic = "force-dynamic";
+
 export const metadata = {
     title: "SupaCommerce",
     description: "A supa way to handle all your commerce needs",
@@ -30,27 +32,18 @@ import Image from "next/image";
 import Link from "next/link";
 
 export default async function RootLayout({ children }) {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const [user, categories] = await Promise.all([getCurrentUser(), listCategories()]);
 
     return (
         <html lang="en" data-theme="icp">
             <body className="antialiased">
-                <SupabaseProvider>
-                    <StripeProvider>
-                        <MobileNav user={user}>
-                            <NavBar user={user} />
-                            {children}
-                            <Footer user={user} />
-                        </MobileNav>
-                    </StripeProvider>
-                </SupabaseProvider>
+                <StripeProvider>
+                    <MobileNav user={user}>
+                        <NavBar user={user} categories={categories} />
+                        {children}
+                        <Footer user={user} />
+                    </MobileNav>
+                </StripeProvider>
                 <Analytics />
                 <Link
                     title="Privacy-friendly Web Analytics"

@@ -1,5 +1,5 @@
 "use client";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { storageUrl } from "@/lib/storage-url";
 import Image from "next/image";
 import React, { useRef } from "react";
 
@@ -30,7 +30,7 @@ export default function DragAndDrop({ path, array, arraySetter }) {
                             onDragOver={(e) => e.preventDefault()}
                         >
                             <Image
-                                src={supabaseCDN(
+                                src={storageUrl(
                                     "products",
                                     path + "/" + item.name
                                 )}

@@ -1,29 +1,16 @@
-import { supabaseCDN } from "@/lib/supabase-cdn";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { storageUrl } from "@/lib/storage-url";
+import { getPostCategoryBySlug, listPostCategories, listPostsInCategory } from "@/lib/data/posts";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 export default async function WrittenCategories({ params }) {
-    const supabase = await createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    const { data: writtenCategory } = await supabase
-        .from("post_category")
-        .select("*")
-        .eq("slug", params.slug)
-        .single();
-    const { data: allCategories } = await supabase
-        .from("post_category")
-        .select("*");
-    const { data: postsInCategory } = await supabase
-        .from("posts")
-        .select("*")
-        .eq("category", writtenCategory.id);
-
-    if (writtenCategory.length == 0) notFound();
+    const writtenCategory = await getPostCategoryBySlug(params.slug);
+    if (!writtenCategory) notFound();
+    const [allCategories, postsInCategory] = await Promise.all([
+        listPostCategories(),
+        listPostsInCategory(writtenCategory.id),
+    ]);
     return (
         <div className=" mx-auto w-11/12 md:w-3/4 my-12">
             <div>
@@ -96,7 +83,7 @@ export default async function WrittenCategories({ params }) {
                                         height={150}
                                         alt="cat"
                                         className="h-48 w-full hover:scale-105 object-cover transition-all"
-                                        src={supabaseCDN(
+                                        src={storageUrl(
                                             "posts",
                                             item.slug + ".png"
                                         )}

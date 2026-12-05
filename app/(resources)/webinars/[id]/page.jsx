@@ -2,19 +2,12 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { getWebinarById } from "@/lib/data/webinars";
+import { notFound } from "next/navigation";
 
 export default async function Webinar({ params }) {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    let { data: webinar } = await supabase
-        .from("webinars")
-        .select("*")
-        .eq("id", params.id)
-        .single();
+    const webinar = await getWebinarById(params.id);
+    if (!webinar) notFound();
     return (
         <div className="md:grid grid-cols-3 mx-auto w-11/12 md:w-3/4 my-12">
             <div className=" col-span-1 justify-center">

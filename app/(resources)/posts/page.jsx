@@ -3,28 +3,14 @@ import Link from "next/link";
 import React from "react";
 // import { ReactMarkdown } from "react-markdown/lib/react-markdown";
 import { arbritraryArray } from "@/lib/utils";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
-import { supabaseCDN } from "@/lib/supabase-cdn";
+import { listPostCategories, listPosts } from "@/lib/data/posts";
+import { storageUrl } from "@/lib/storage-url";
 
 export const revalidate = 3600;
 
 export default async function Article() {
     // const arr = arbritraryArray(10);
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-
-    let { data: posts } = await supabase.from("posts").select(`
-        id, title, slug, short_description, created_at,
-        category (
-        id, title, slug
-        )
-    `);
-    const { data: allCategories } = await supabase
-        .from("post_category")
-        .select("*");
+    const [posts, allCategories] = await Promise.all([listPosts(), listPostCategories()]);
     return (
         <div className=" mx-auto w-11/12 md:w-3/4 my-12">
             <div>
@@ -113,7 +99,7 @@ export default async function Article() {
                                     height={150}
                                     alt="cat"
                                     className="h-48 w-full hover:scale-105 object-cover transition-all"
-                                    src={supabaseCDN(
+                                    src={storageUrl(
                                         "posts",
                                         item.slug + ".png"
                                     )}

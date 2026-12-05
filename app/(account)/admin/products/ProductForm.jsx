@@ -1,18 +1,18 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { deleteProduct, saveProduct, uploadProductImage } from "@/app/actions/products";
 import DragAndDrop from "@/components/ui/DragAndDrop";
 import { useFormik } from "formik";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Editor from "@/components/Editor";
 import { slugify } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
-export default function ProductForm({ product, categories, bucket, category }) {
-    const { supabase } = useSupabase();
+export default function ProductForm({ product, categories, bucket, categoryId = "" }) {
     const router = useRouter();
     const productImageInput = useRef();
     const [imgArr, setImgArr] = useState(bucket ? bucket : []);
+    const [error, setError] = useState(null);
     const [jsonSpecifications, setJsonSpecifications] = useState(
         product?.json_specifications
             ? product.json_specifications
@@ -27,107 +27,39 @@ export default function ProductForm({ product, categories, bucket, category }) {
                 ? product.short_description
                 : "",
             description: product?.description ? product.description : "",
-            available: product?.available ? product.available : true,
-            visible: product?.visible ? product.visible : true,
-            category: category?.category_id ? category.category_id : "",
+            available: product ? product.available : true,
+            visible: product ? product.visible : true,
+            category: categoryId,
         },
         onSubmit: handleSubmit,
     });
     async function handleUpload() {
+        setError(null);
         if (productImageInput.current.files.length > 0) {
-            const { data, error } = await supabase.storage
-                .from("products")
-                .upload(
-                    `${product.id}/${imgArr.length}.png`,
-                    productImageInput.current.files[0]
-                );
+            const formData = new FormData();
+            formData.append("file", productImageInput.current.files[0]);
+            const { data, error } = await uploadProductImage(product.id, formData);
+            if (error) setError(error);
+            else setImgArr(data);
         }
-        const { data, error } = await supabase.storage
-            .from("products")
-            .list(`${product.id}`, {
-                sortBy: { column: "name", order: "asc" },
-            });
-        productImageInput.current.files = null;
         productImageInput.current.value = null;
-        setImgArr(data);
     }
     async function handleSubmit(values) {
-        const rand = Math.random() * (1000 - 100) + 100;
-
+        setError(null);
+        const { data, error } = await saveProduct(
+            product?.id ?? null,
+            values,
+            jsonSpecifications,
+            imgArr.map((item) => item.name)
+        );
+        if (error) {
+            setError(error);
+            return;
+        }
         if (product) {
-            const { data: updatedProd, error } = await supabase
-                .from("products")
-                .update({
-                    title: values.title,
-                    slug: values.slug,
-                    price: parseFloat(values.price),
-                    short_description: values.short_description,
-                    description: values.description,
-                    json_specifications: jsonSpecifications,
-                    available: values.available,
-                    visible: values.visible,
-                })
-                .eq("id", product.id);
-            imgArr.map(async (item, i) => {
-                const { data, error } = await supabase.storage
-                    .from("products")
-                    .move(
-                        `${product.id}/${item.name}`,
-                        `${product.id}/${i + rand}.png`
-                    );
-                item.name = `${i + rand}.png`;
-            });
-            // Upserts item to product_to_category table
-            if (category != null) {
-                console.log(category.id, values.category);
-                const { data: productCategory } = await supabase
-                    .from("product_to_category")
-                    .update({
-                        product_id: product.id,
-                        category_id: values.category,
-                    })
-                    .eq("id", category.id);
-            } else {
-                const { data: productCategory } = await supabase
-                    .from("product_to_category")
-                    .insert({
-                        product_id: product.id,
-                        category_id: values.category,
-                    });
-            }
+            setImgArr(data.images);
             router.refresh();
         } else {
-            const { data, error } = await supabase
-                .from("products")
-                .insert({
-                    title: values.title,
-                    slug: values.slug,
-                    price: parseFloat(values.price),
-                    short_description: values.short_description,
-                    description: values.description,
-                    json_specifications: jsonSpecifications,
-                    available: values.available,
-                    visible: values.visible,
-                })
-                .select("*")
-                .single();
-            imgArr.map(async (item, i) => {
-                const { data: img, error } = await supabase.storage
-                    .from("products")
-                    .move(
-                        `${product.id}/${item.name}`,
-                        `${product.id}/${i + rand}.png`
-                    );
-                item.name = `${i + rand}.png`;
-            });
-            // Upserts item to product_to_category table
-            const { data: productCategory } = await supabase
-                .from("product_to_category")
-                .insert({
-                    // id: category.id,
-                    product_id: data.id,
-                    category_id: values.category,
-                });
             router.push("/admin/products/" + data.id);
         }
     }
@@ -157,11 +89,10 @@ export default function ProductForm({ product, categories, bucket, category }) {
                                     className="btn btn-error cursor-pointer"
                                     onClick={async (e) => {
                                         e.preventDefault();
-                                        const { data } = await supabase
-                                            .from("products")
-                                            .delete()
-                                            .match({ id: product.id });
-                                        router.push("/admin/products");
+                                        if (!window.confirm("Delete this product?")) return;
+                                        const { error } = await deleteProduct(product.id);
+                                        if (error) setError(error);
+                                        else router.push("/admin/products");
                                     }}
                                 >
                                     Delete
@@ -169,6 +100,11 @@ export default function ProductForm({ product, categories, bucket, category }) {
                             </>
                         )}
                     </div>
+                    {error && (
+                        <div role="alert" className="alert alert-error">
+                            {error}
+                        </div>
+                    )}
                     <div name="title" className="form-control w-full">
                         <label className="label">
                             <span className="label-text">Product Name</span>
@@ -319,11 +255,10 @@ export default function ProductForm({ product, categories, bucket, category }) {
                             <span className="label-text">Category</span>
                         </label>
                         <select
-                            defaultValue={category ? category.category_id : ""}
                             className="select select-bordered w-full"
                             {...formik.getFieldProps("category")}
                         >
-                            <option value="" selected>
+                            <option value="">
                                 None
                             </option>
                             {categories.map((item) => (

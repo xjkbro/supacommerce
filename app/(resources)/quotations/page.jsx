@@ -4,7 +4,6 @@ import { filterCartItems } from "@/lib/stripe-helpers";
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { useSupabase } from "@/components/providers/supabase-provider";
 import QuickAdd from "./QuickAdd";
 import Form from "./Form";
 
@@ -22,15 +21,13 @@ export default function Cart() {
 
     const [showResults, setShowResults] = useState(false);
     const [liveSearch, setLiveSearch] = useState([]);
-    const { supabase } = useSupabase();
     const [products, setProducts] = useState([]);
 
     useEffect(() => {
         async function getProducts() {
-            const { data } = await supabase
-                .from("products")
-                .select("title,slug,short_description, price, image")
-                .order("title", { ascending: false });
+            const data = await fetch("/api/products")
+                .then((res) => (res.ok ? res.json() : null))
+                .catch(() => null);
 
             if (data) setProducts(data);
         }

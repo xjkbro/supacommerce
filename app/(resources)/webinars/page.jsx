@@ -1,16 +1,11 @@
 import { arbritraryArray } from "@/lib/utils";
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
+import { listWebinars } from "@/lib/data/webinars";
 import Link from "next/link";
 import React from "react";
 
 export default async function Webinars() {
     const arr = arbritraryArray(10);
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    let { data: webinars } = await supabase.from("webinars").select("*");
+    const webinars = await listWebinars();
     return (
         <div className="w-11/12 md:w-3/4 mx-auto my-4">
             <div className="my-8">

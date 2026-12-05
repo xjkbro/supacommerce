@@ -1,12 +1,12 @@
 "use client";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import { createWebinar } from "@/app/actions/webinars";
 import { useFormik } from "formik";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export default function WebinarForm({ webinars }) {
-    const { supabase } = useSupabase();
     const router = useRouter();
+    const [error, setError] = useState(null);
 
     const formik = useFormik({
         initialValues: {
@@ -18,22 +18,13 @@ export default function WebinarForm({ webinars }) {
         onSubmit: handleSubmit,
     });
     async function handleSubmit(values) {
-        console.log(values);
-
-        const { data, error } = await supabase
-            .from("webinars")
-            .insert({
-                title: values.name,
-                description: values.description,
-                date: values.date,
-                registration_link: values.registration_link,
-            })
-            .select()
-            .single();
-
-        console.log(data);
-        console.log(error);
-        // router.push("/admin/webinars/add");
+        setError(null);
+        const { error } = await createWebinar(values);
+        if (error) {
+            setError(error);
+            return;
+        }
+        formik.resetForm();
         router.refresh();
     }
 
@@ -45,6 +36,11 @@ export default function WebinarForm({ webinars }) {
                     onSubmit={formik.handleSubmit}
                     className="flex flex-col gap-4 p-2"
                 >
+                    {error && (
+                        <div role="alert" className="alert alert-error">
+                            {error}
+                        </div>
+                    )}
                     <div className="flex justify-end">
                         <button type="submit" className="btn btn-primary">
                             Save

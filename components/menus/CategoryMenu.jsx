@@ -1,30 +1,10 @@
 "use client";
-import React, { Fragment, useEffect, useState } from "react";
-import { useSupabase } from "@/components/providers/supabase-provider";
+import React, { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-export default function CategoryMenu() {
-    const { supabase } = useSupabase();
-    const [topLevel, setTopLevel] = useState([]);
-    const [categories, setCategories] = useState([]);
-
-    useEffect(() => {
-        async function getCategories() {
-            let { data: categories } = await supabase
-                .from("categories")
-                .select("id, title, slug, parent");
-            let { data: topLevel } = await supabase
-                .from("categories")
-                .select("id, title,slug, parent")
-                .is("parent", null);
-
-            setTopLevel(topLevel);
-            setCategories(categories);
-        }
-        getCategories();
-    }, [supabase]);
-
+export default function CategoryMenu({ categories = [] }) {
+    const topLevel = categories.filter((cat) => cat.parent == null);
     const recursiveCat = (topCat) => {
         const filtered = categories.filter((cat) => cat.parent == topCat.id);
 

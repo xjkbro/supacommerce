@@ -1,5 +1,3 @@
-import { createServerComponentSupabaseClient } from "@supabase/auth-helpers-nextjs";
-import { headers, cookies } from "next/headers";
 import Hero from "@/components/ui/Hero";
 // import Welcome from "@/components/ui/Welcome";
 import ThreeBlockBadge from "@/components/ui/ThreeBlockBadge";
@@ -33,14 +31,6 @@ const DynamicFeaturePosts = dynamic(
 export const revalidate = 60;
 
 export default async function Home() {
-    const supabase = createServerComponentSupabaseClient({
-        headers,
-        cookies,
-    });
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
     return (
         <div>
             {/* <VideoHero url="./pexels-harabe-6450803-1920x1080-25fps.mp4" /> */}
